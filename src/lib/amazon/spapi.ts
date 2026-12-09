@@ -12,13 +12,21 @@ const MARKETPLACE_ID = process.env.AMAZON_MARKETPLACE_ID ?? 'ATVPDKIKX0DER'
 
 let cachedToken: string | null = null
 let tokenExpiresAt = 0
+let cachedForRefreshToken = ''
 
 export function clearTokenCache() {
-  cachedToken    = null
-  tokenExpiresAt = 0
+  cachedToken           = null
+  tokenExpiresAt        = 0
+  cachedForRefreshToken = ''
 }
 
 export async function getAccessToken(): Promise<string> {
+  const currentRefreshToken = process.env.AMAZON_REFRESH_TOKEN ?? ''
+  // Invalidate cache if the refresh token env var has changed
+  if (cachedForRefreshToken !== currentRefreshToken) {
+    cachedToken    = null
+    tokenExpiresAt = 0
+  }
   if (cachedToken && Date.now() < tokenExpiresAt) return cachedToken
 
   const res = await fetch(LWA_TOKEN_URL, {
@@ -40,8 +48,9 @@ export async function getAccessToken(): Promise<string> {
   }
 
   const data = await res.json()
-  cachedToken    = data.access_token
-  tokenExpiresAt = Date.now() + (data.expires_in - 300) * 1000
+  cachedToken           = data.access_token
+  tokenExpiresAt        = Date.now() + (data.expires_in - 300) * 1000
+  cachedForRefreshToken = currentRefreshToken
   return cachedToken!
 }
 
