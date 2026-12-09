@@ -189,7 +189,9 @@ async function fetchFbaInventoryViaReport(): Promise<FbaInventoryByAsin> {
   const lines   = text.split('\n').filter(Boolean)
   const headers = lines[0].split('\t').map(h => h.trim())
   const asinIdx = headers.indexOf('asin')
-  const qtyIdx  = headers.indexOf('afn-fulfillable-quantity')
+  const qtyIdx  = headers.findIndex(h =>
+    h === 'afn-fulfillable-quantity' || h.toLowerCase() === 'quantity available'
+  )
 
   if (asinIdx === -1 || qtyIdx === -1) {
     throw new Error(`Unexpected report columns: ${headers.join(', ')}`)
