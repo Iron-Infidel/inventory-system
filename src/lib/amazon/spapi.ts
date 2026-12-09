@@ -116,7 +116,7 @@ async function fetchFbaInventoryViaReport(): Promise<FbaInventoryByAsin> {
   const { reportId } = await spPost<{ reportId: string }>(
     '/reports/2021-06-30/reports',
     {
-      reportType:     'GET_FBA_MYI_ALL_INVENTORY_DATA',
+      reportType:     'GET_AFN_INVENTORY_DATA',
       marketplaceIds: [MARKETPLACE_ID],
     }
   )
