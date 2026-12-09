@@ -13,7 +13,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient }  from '@supabase/supabase-js'
-import { fetchAmazonInventory } from '@/lib/amazon/spapi'
+import { fetchAmazonInventory, clearTokenCache } from '@/lib/amazon/spapi'
 
 function adminClient() {
   return createClient(
@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  clearTokenCache()
   const supabase = adminClient()
   const today    = new Date().toISOString().slice(0, 10)
 

@@ -33,6 +33,8 @@ export async function getAccessToken(): Promise<string> {
   })
 
   if (!res.ok) {
+    cachedToken    = null
+    tokenExpiresAt = 0
     const text = await res.text()
     throw new Error(`LWA token exchange failed: ${res.status} ${text}`)
   }
