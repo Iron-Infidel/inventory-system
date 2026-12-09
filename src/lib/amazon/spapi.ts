@@ -136,7 +136,7 @@ async function fetchFbaInventoryViaReport(): Promise<FbaInventoryByAsin> {
       break
     }
     if (report.processingStatus === 'FATAL' || report.processingStatus === 'CANCELLED') {
-      throw new Error(`FBA report failed with status: ${report.processingStatus}`)
+      throw new Error(`FBA report failed with status: ${report.processingStatus} — ${JSON.stringify(report)}`)
     }
     // IN_QUEUE or IN_PROGRESS — keep polling
   }
