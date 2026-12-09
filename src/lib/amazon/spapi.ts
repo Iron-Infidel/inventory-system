@@ -13,6 +13,11 @@ const MARKETPLACE_ID = process.env.AMAZON_MARKETPLACE_ID ?? 'ATVPDKIKX0DER'
 let cachedToken: string | null = null
 let tokenExpiresAt = 0
 
+export function clearTokenCache() {
+  cachedToken    = null
+  tokenExpiresAt = 0
+}
+
 export async function getAccessToken(): Promise<string> {
   if (cachedToken && Date.now() < tokenExpiresAt) return cachedToken
 
