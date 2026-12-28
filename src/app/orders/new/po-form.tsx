@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useId } from 'react'
+import Link from 'next/link'
 import { savePO, addVendor, type LineItemInput } from './actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -19,6 +20,7 @@ type Manufacturer = {
 type MfrSkuEntry = {
   id:               string
   manufacturer_sku: string
+  fob_unit_cost:    number | null
   manufacturer: { id: string; name: string }
 }
 
@@ -100,20 +102,31 @@ function Field({
 export default function POForm({
   manufacturers: initialManufacturers,
   products,
+  initialAsin,
 }: {
   manufacturers: Manufacturer[]
   products:      Product[]
+  initialAsin?:  string
 }) {
   const uid = useId()
 
+  // "Create PO" from the inventory page: preselect the product's vendor and add its line.
+  const seedProduct = initialAsin ? products.find(p => p.asin === initialAsin) : undefined
+  const seedMfrType = (id: string) => initialManufacturers.find(m => m.id === id)?.manufacturer_type
+  const seedEntry   = seedProduct
+    ? (seedProduct.manufacturer_sku_map.find(m => seedMfrType(m.manufacturer.id) !== 'patch')
+        ?? seedProduct.manufacturer_sku_map[0])
+    : undefined
+  const seedVendor  = seedEntry ? initialManufacturers.find(m => m.id === seedEntry.manufacturer.id) : undefined
+
   // ── PO Header State ──────────────────────────────────────────────────────
   const [manufacturers, setManufacturers] = useState(initialManufacturers)
-  const [vendorId,       setVendorId]    = useState('')
-  const [vendorName,     setVendorName]  = useState('')
-  const [vendorAddr1,    setVendorAddr1] = useState('')
-  const [vendorAddr2,    setVendorAddr2] = useState('')
-  const [vendorCity,     setVendorCity]  = useState('')
-  const [vendorCountry,  setVendorCountry] = useState('')
+  const [vendorId,       setVendorId]    = useState(seedVendor?.id ?? '')
+  const [vendorName,     setVendorName]  = useState(seedVendor?.name ?? '')
+  const [vendorAddr1,    setVendorAddr1] = useState(seedVendor?.address_line1 ?? '')
+  const [vendorAddr2,    setVendorAddr2] = useState(seedVendor?.address_line2 ?? '')
+  const [vendorCity,     setVendorCity]  = useState(seedVendor?.city ?? '')
+  const [vendorCountry,  setVendorCountry] = useState(seedVendor?.country ?? '')
   const [poNumber,       setPoNumber]    = useState('')
   const [poDate,         setPoDate]      = useState(today())
   const [exwDate,        setExwDate]     = useState('')
@@ -123,7 +136,18 @@ export default function POForm({
   const [freightFwd,     setFreightFwd]  = useState('')
 
   // ── Line Items ────────────────────────────────────────────────────────────
-  const [lineItems, setLineItems] = useState<LineItem[]>([])
+  const [lineItems, setLineItems] = useState<LineItem[]>(
+    seedProduct && seedEntry && seedVendor
+      ? [{
+          _key:        `${uid}-seed`,
+          productId:   seedProduct.id,
+          description: seedProduct.name,
+          mfrSku:      seedEntry.manufacturer_sku,
+          qty:         '',
+          unitPrice:   seedEntry.fob_unit_cost ?? '',
+        }]
+      : []
+  )
 
   // ── Totals ────────────────────────────────────────────────────────────────
   const [tax,      setTax]      = useState('')
@@ -178,7 +202,13 @@ export default function POForm({
       if (field === 'productId') {
         const p  = vendorProducts.find(p => p.id === value)
         const ms = p?.manufacturer_sku_map.find(m => m.manufacturer.id === vendorId)
-        return { ...li, productId: value, description: p?.name ?? '', mfrSku: ms?.manufacturer_sku ?? '' }
+        return {
+          ...li,
+          productId:   value,
+          description: p?.name ?? '',
+          mfrSku:      ms?.manufacturer_sku ?? '',
+          unitPrice:   ms?.fob_unit_cost != null ? ms.fob_unit_cost : li.unitPrice,
+        }
       }
       return { ...li, [field]: value }
     }))
@@ -254,6 +284,14 @@ export default function POForm({
             <span className={`text-sm ${saveMsg.startsWith('Error') ? 'text-red-400' : 'text-green-400'}`}>
               {saveMsg}
             </span>
+          )}
+          {savedId && (
+            <Link
+              href={`/orders/${savedId}`}
+              className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
+            >
+              View PO →
+            </Link>
           )}
           <button
             onClick={handleSave}

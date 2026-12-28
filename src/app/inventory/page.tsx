@@ -23,9 +23,9 @@ export default async function InventoryPage() {
     .from('products')
     .select(`
       id, asin, name, product_line,
-      avg_90_day_sales, low_stock_threshold, is_active
+      avg_90_day_sales, low_stock_threshold, is_active, archived_at
     `)
-    .eq('is_active', true)
+    .or('is_active.eq.true,archived_at.not.is.null')
     .order('product_line', { ascending: true })
     .order('name',         { ascending: true })
 
@@ -35,6 +35,9 @@ export default async function InventoryPage() {
         <Nav current="/inventory" />
         <main className="flex-1 p-8">
           <p className="text-red-400">Failed to load products: {error.message}</p>
+          <p className="text-gray-500 text-sm mt-2">
+            Make sure you have run <code className="text-gray-400">supabase/migrations/005_archive_and_fob_cost.sql</code> in your Supabase SQL Editor.
+          </p>
         </main>
       </div>
     )
@@ -70,6 +73,8 @@ export default async function InventoryPage() {
       id:          p.id,
       name:        p.name,
       product_line: p.product_line,
+      archived:    !!p.archived_at,
+      archived_at: p.archived_at ? String(p.archived_at).slice(0, 10) : null,
       asin:        p.asin,
       fba_qty:     fba,
       awd_qty:     awd,
@@ -91,7 +96,7 @@ export default async function InventoryPage() {
           <div>
             <h1 className="text-2xl font-bold">Inventory</h1>
             <p className="text-gray-400 text-sm mt-1">
-              {rows.length} active products
+              {rows.filter(r => !r.archived).length} active products
               {latestDate && (
                 <> · Last synced <span className="text-gray-300">{latestDate}</span></>
               )}

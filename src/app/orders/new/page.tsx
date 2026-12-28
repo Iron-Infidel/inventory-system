@@ -3,7 +3,12 @@ import { redirect }     from 'next/navigation'
 import Nav              from '@/components/nav'
 import POForm           from './po-form'
 
-export default async function NewOrderPage() {
+export default async function NewOrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ asin?: string }>
+}) {
+  const { asin } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -33,6 +38,7 @@ export default async function NewOrderPage() {
       manufacturer_sku_map (
         id,
         manufacturer_sku,
+        fob_unit_cost,
         manufacturer:manufacturers ( id, name )
       )
     `)
@@ -46,6 +52,9 @@ export default async function NewOrderPage() {
         <Nav current="/orders/new" />
         <main className="flex-1 p-8">
           <p className="text-red-400">Failed to load products: {prodError.message}</p>
+          <p className="text-gray-500 text-sm mt-2">
+            Make sure you have run <code className="text-gray-400">supabase/migrations/005_archive_and_fob_cost.sql</code> in your Supabase SQL Editor.
+          </p>
         </main>
       </div>
     )
@@ -57,6 +66,7 @@ export default async function NewOrderPage() {
       <main className="flex-1 px-6 py-6">
         <POForm
           manufacturers={manufacturers ?? []}
+          initialAsin={asin}
           products={(products ?? []) as unknown as Parameters<typeof POForm>[0]['products']}
         />
       </main>

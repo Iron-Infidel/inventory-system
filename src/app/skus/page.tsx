@@ -19,6 +19,7 @@ export default async function SkusPage() {
       manufacturer_sku_map (
         id,
         manufacturer_sku,
+        fob_unit_cost,
         manufacturer:manufacturers (
           id, name, manufacturer_type
         )

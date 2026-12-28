@@ -23,6 +23,17 @@ export async function updateProduct(
   revalidatePath('/skus')
 }
 
+export async function updateManufacturerCost(mapId: string, fobUnitCost: number | null) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('manufacturer_sku_map')
+    .update({ fob_unit_cost: fobUnitCost })
+    .eq('id', mapId)
+  if (error) throw new Error(error.message)
+  revalidatePath('/skus')
+  revalidatePath('/orders/new')
+}
+
 export async function updateManufacturerSku(mapId: string, manufacturerSku: string) {
   const supabase = await createClient()
   const { error } = await supabase

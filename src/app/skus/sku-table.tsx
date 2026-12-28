@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useRef, useCallback } from 'react'
-import { updateProduct, updateManufacturerSku } from './actions'
+import { updateProduct, updateManufacturerSku, updateManufacturerCost } from './actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type MfrSkuEntry = {
   id: string
   manufacturer_sku: string
+  fob_unit_cost: number | null
   manufacturer: {
     id: string
     name: string
@@ -50,6 +51,8 @@ const DEFAULT_COL_WIDTHS: Record<string, number> = {
   primary_mfr:         95,
   primary_mfr_sku:    148,
   patch_sku:          148,
+  primary_cost:        84,
+  patch_cost:          84,
   sales_pct:           72,
   units_per_carton:    84,
   cbm_per_carton:      84,
@@ -416,6 +419,22 @@ export default function SkuTable({ initialProducts }: { initialProducts: Product
       }))
     }
 
+  const makeMfrCostUpdater = (mapId: string, productId: string) =>
+    async (val: string) => {
+      const parsed = val.trim() === '' ? null : parseFloat(val)
+      if (parsed !== null && (isNaN(parsed) || parsed < 0)) throw new Error('Invalid cost')
+      await updateManufacturerCost(mapId, parsed)
+      setProducts(prev => prev.map(p => {
+        if (p.id !== productId) return p
+        return {
+          ...p,
+          manufacturer_sku_map: p.manufacturer_sku_map.map(m =>
+            m.id === mapId ? { ...m, fob_unit_cost: parsed } : m
+          ),
+        }
+      }))
+    }
+
   const clearFilters = () => {
     setSearch('')
     setLineFilter('')
@@ -547,6 +566,8 @@ export default function SkuTable({ initialProducts }: { initialProducts: Product
               <StaticTh   colKey="primary_mfr"        width={colWidths.primary_mfr}        {...thProps}>Primary MNFR</StaticTh>
               <StaticTh   colKey="primary_mfr_sku"    width={colWidths.primary_mfr_sku}    {...thProps}>Primary MNFR SKU</StaticTh>
               <StaticTh   colKey="patch_sku"          width={colWidths.patch_sku}          {...thProps}>Patch SKU</StaticTh>
+              <StaticTh   colKey="primary_cost"       width={colWidths.primary_cost}       {...thProps} right>FOB $</StaticTh>
+              <StaticTh   colKey="patch_cost"         width={colWidths.patch_cost}         {...thProps} right>Patch FOB $</StaticTh>
               <SortableTh field="sales_pct"           colKey="sales_pct"           label="Sales %"      width={colWidths.sales_pct}           {...thProps} {...sortProps} right />
               <SortableTh field="units_per_carton"    colKey="units_per_carton"    label="Units/Ctn"    width={colWidths.units_per_carton}    {...thProps} {...sortProps} right />
               <SortableTh field="cbm_per_carton"      colKey="cbm_per_carton"      label="CBM/Ctn"      width={colWidths.cbm_per_carton}      {...thProps} {...sortProps} right />
@@ -558,7 +579,7 @@ export default function SkuTable({ initialProducts }: { initialProducts: Product
           <tbody>
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={15} className="text-center py-12 text-gray-400">
+                <td colSpan={17} className="text-center py-12 text-gray-400">
                   No products match your filters
                 </td>
               </tr>
@@ -634,6 +655,20 @@ export default function SkuTable({ initialProducts }: { initialProducts: Product
                       : <span className="px-2 text-gray-300">—</span>}
                   </td>
 
+                  {/* Primary FOB unit cost — editable */}
+                  <td className="px-1 py-1">
+                    {primaryMfr
+                      ? <EditableCell value={primaryMfr.fob_unit_cost} onSave={makeMfrCostUpdater(primaryMfr.id, p.id)} type="number" placeholder="—" align="right" />
+                      : <span className="px-2 text-gray-300">—</span>}
+                  </td>
+
+                  {/* Patch FOB unit cost — editable */}
+                  <td className="px-1 py-1">
+                    {patchMfr
+                      ? <EditableCell value={patchMfr.fob_unit_cost} onSave={makeMfrCostUpdater(patchMfr.id, p.id)} type="number" placeholder="—" align="right" />
+                      : <span className="px-2 text-gray-300">—</span>}
+                  </td>
+
                   {/* Sales % */}
                   <td className="px-1 py-1">
                     <EditableCell value={p.sales_pct} onSave={makeProductUpdater(p.id, 'sales_pct')} type="number" placeholder="—" align="right" />
@@ -671,7 +706,7 @@ export default function SkuTable({ initialProducts }: { initialProducts: Product
       </div>
 
       <p className="text-gray-500 text-xs shrink-0">
-        Click any cell in the last 6 columns to edit inline. Press Enter or click away to save. Drag column borders to resize.
+        Click any MNFR SKU, FOB $, or the last 5 columns to edit inline. Press Enter or click away to save. Drag column borders to resize.
       </p>
     </div>
   )
